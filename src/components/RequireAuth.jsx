@@ -9,20 +9,7 @@ function RequireAuth({ children }) {
     const [error, setError] = useState(null);
 
     const location = useLocation();
-    /*function AuthSuccess() {
-      const [user, setUser] = useState(null);
-      const [error, setError] = useState(null);
 
-      useEffect(() => {
-        account.get()
-            .then(setUser)
-            .catch(setError);
-      }, []);
-
-      if (error) return <div>Error: {String(error.message || error)}</div>;
-      if (!user) return <div>Loading…</div>;
-      return <div>Welcome, {user.name || user.email}!</div>;
-    }*/
     useEffect(() => {
         let mounted = true;
         (async () => {

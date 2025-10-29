@@ -4,22 +4,6 @@ import { client } from "./lib/appwrite";
 import { AppwriteException } from "appwrite";
 import AppwriteSvg from "../public/appwrite.svg";
 import ReactSvg from "../public/react.svg";
-//import { account } from "./lib/appwrite";
-
-/*function AuthSuccess() {
-  const [user, setUser] = useState(null);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    account.get()
-        .then(setUser)
-        .catch(setError);
-  }, []);
-
-  if (error) return <div>Error: {String(error.message || error)}</div>;
-  if (!user) return <div>Loading…</div>;
-  return <div>Welcome, {user.name || user.email}!</div>;
-}*/
 
 function Home() {
   const [detailHeight, setDetailHeight] = useState(55);
@@ -280,8 +264,8 @@ function Home() {
                 </thead>
                 <tbody>
                   {logs.length > 0 ? (
-                    logs.map((log) => (
-                      <tr>
+                    logs.map((log, index) => (
+                      <tr key={index}>
                         <td className="py-2 pl-4 font-[Fira_Code]">
                           {log.date.toLocaleString("en-US", {
                             month: "short",

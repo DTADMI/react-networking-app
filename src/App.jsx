@@ -3,9 +3,12 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Home from "./Home";
 import NotFound from "./pages/NotFound.jsx";
 import SignIn from "./components/SignIn.jsx";
-import RequireAuth from "./components/RequireAuth.jsx";
-import Profile from "./components/Profile.jsx";
+import Profile from "./pages/Profile.jsx";
+import Settings from "./pages/Settings.jsx";
+import FeedPage from "./pages/FeedPage.jsx";
+import MessagesPage from "./pages/MessagesPage.jsx";
 import AuthCallback from "./components/AuthCallback.jsx";
+import ProtectedLayout from "./components/ProtectedLayout.jsx";
 
 
 function App() {
@@ -21,20 +24,23 @@ function App() {
               <Route
                   path="/"
                   element={
-                      <RequireAuth>
+                      <ProtectedLayout>
                           <Home />
-                      </RequireAuth>
+                      </ProtectedLayout>
                   }
               />
 
               <Route
                   path="/profile"
                   element={
-                      <RequireAuth>
+                      <ProtectedLayout>
                           <Profile />
-                      </RequireAuth>
+                      </ProtectedLayout>
                   }
               />
+              <Route path="/settings" element={<ProtectedLayout><Settings /></ProtectedLayout>} />
+              <Route path="/feed" element={<ProtectedLayout><FeedPage /></ProtectedLayout>} />
+              <Route path="/messages" element={<ProtectedLayout><MessagesPage /></ProtectedLayout>} />
 
               {/* If OAuth success URL is a dedicated path (optional) */}
               {/* <Route path="/auth/success" element={<RequireAuth><Home /></RequireAuth>} /> */}

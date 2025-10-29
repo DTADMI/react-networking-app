@@ -15,12 +15,19 @@ export default function SignIn() {
         return () => { mounted = false; };
     }, [navigate]);
 
-    const signInWithGoogle = () => {
+    const signInWithGoogle = async () => {
         const successUrl = import.meta.env.VITE_OAUTH_SUCCESS_URL;
         const failureUrl = import.meta.env.VITE_OAUTH_FAILURE_URL;
         const okUrl = successUrl ?? `${window.location.origin}/auth/callback`;
         const errUrl = failureUrl ?? `${window.location.origin}/404`;
 
+
+        // 1) Best effort: remove any existing Appwrite session so the user can switch
+        try {
+            await account.get(); /* session exists */
+            await account.deleteSession('current');
+        } catch {/* ignore if none */
+        }
         /*const scopes = ['account', 'email', 'openid'];*/
 
         /*account.createOAuth2Session(
@@ -33,11 +40,11 @@ export default function SignIn() {
         }).catch (error => {
             console.error(error);
         });*/
-        account.createOAuth2Token(
+        await account.createOAuth2Token(
             OAuthProvider.Google,
             okUrl,
             errUrl
-        )
+        );
     };
 
     return (
