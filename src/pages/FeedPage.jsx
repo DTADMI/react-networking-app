@@ -1,3 +1,10 @@
+import Navbar from "../components/Navbar.jsx";
+
 export default function FeedPage() {
-    return <main style={{ padding: 24 }}><h1>Feed</h1></main>;
+    return (
+        <>
+            <Navbar isAuthed />
+            <main style={{ padding: 24 }}><h1>Feed</h1></main>
+        </>
+    );
 }

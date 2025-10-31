@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/* Smooth UI transitions (optional) */
+* { transition: color 150ms, background-color 150ms, border-color 150ms; }
+
+html, body, #root { height: 100%; }
+
+/* Base light theme */
+@theme {
+  /* Colors */
+  /* Base colors */
+  --color-base-black: #0B0B0D;
+  --color-base-white: #FFFFFF;
+
+  /* Royal palette */
+  --color-royal-purple: #4B2E83;
+  --color-royal-orange: #F26D21;
+  --color-royal-blue: #00539B;
+  --color-royal-green: #006B3F;
+  --color-royal-gold: #FFB81C;
+  --color-royal-auburn: #A52A2A;
+
+  @media (prefers-color-scheme: dark) {
+    --color-bg: var(--color-base-black);
+    --color-text: var(--color-base-white);
+  }
+
+  /* Shadows */
+  --shadow-card: 0 10px 24px rgba(0,0,0,0.08);
+
+  /* Breakpoints (optional override; Tailwind defaults are fine) */
+  /* --breakpoint-sm: 640px; */
+  /* --breakpoint-md: 768px; */
+  /* --breakpoint-lg: 1024px; */
+}
+
+@theme {
+  --color-bg: var(--color-base-white);
+  --color-fg: var(--color-base-black);
+}
+@theme .dark {
+  --color-bg: var(--color-base-black);
+  --color-fg: var(--color-base-white);
+}
+
+/* App base backgrounds/text that respond to dark mode */
+body {
+  /* Use Tailwind utilities or raw CSS. Utilities are easiest: */
+  /* In markup you can use: class="bg-base-white text-base-black dark:bg-base-black dark:text-base-white" */
+}
+
+@layer base {
+  * {
+    @apply transition-colors duration-150;
+  }
+
+  html, body, #root {
+    @apply h-full;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+  }
+}
+
+@layer utilities {
+  .card {
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+  }
+}

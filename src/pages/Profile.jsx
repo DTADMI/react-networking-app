@@ -1,8 +1,13 @@
+import Navbar from "../components/Navbar.jsx";
+
 export default function Profile () {
 
     return (
-        <main>
-            <h1>Profile</h1>
-        </main>
+        <>
+            <Navbar isAuthed />
+            <main>
+                <h1>Profile</h1>
+            </main>
+        </>
     )
 }
