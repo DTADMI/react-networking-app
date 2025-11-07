@@ -1,8 +1,15 @@
-// Moved outside of Navbar component
-import {NavLink} from "react-router-dom";
-import PropTypes from "prop-types";
+import { NavLink } from "react-router-dom";
 
-function ProtectedLinks({ links }) {
+interface Link {
+    to: string;
+    text: string;
+}
+
+interface ProtectedLinksProps {
+    links: Link[];
+}
+
+export default function ProtectedLinks({ links }: ProtectedLinksProps) {
     return (
         <ul className="flex flex-col gap-2 md:flex-row md:items-center md:gap-6">
             {links.map((link) => (
@@ -20,14 +27,3 @@ function ProtectedLinks({ links }) {
         </ul>
     );
 }
-
-ProtectedLinks.propTypes = {
-    links: PropTypes.arrayOf(
-        PropTypes.shape({
-            to: PropTypes.string.isRequired,
-            text: PropTypes.string.isRequired
-        })
-    ).isRequired
-};
-
-export default ProtectedLinks;
