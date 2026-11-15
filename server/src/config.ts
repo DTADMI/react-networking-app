@@ -12,6 +12,7 @@ export const config = {
     cookieName: process.env.COOKIE_NAME || 'sid',
     refreshCookieName: process.env.REFRESH_COOKIE_NAME || 'srid',
     cookieSecure: isProd,
+    cspReportUri: process.env.CSP_REPORT_URI,
     google: {
         clientId: process.env.GOOGLE_CLIENT_ID || '',
         clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',

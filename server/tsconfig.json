@@ -12,8 +12,8 @@
     "outDir": "./dist",
 
     // Environment Settings
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
+    "module": "esnext",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,                        /* Enable importing .json files. */
     "target": "ES2022",
     "lib": ["es2022"],
@@ -44,7 +44,8 @@
     // Recommended Options
     "strict": true,
     "jsx": "react-jsx",
-    "verbatimModuleSyntax": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
     "isolatedModules": true,
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",

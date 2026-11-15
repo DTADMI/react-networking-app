@@ -22,7 +22,9 @@ const LoginSchema = z.object({
 
 router.post('/auth/register', async (req, res) => {
     const parsed = RegisterSchema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ errors: parsed.error.flatten() });
+    if (!parsed.success) {
+        return res.status(400).json({ errors: parsed.error.flatten() });
+    }
     const { email, password, name } = parsed.data;
 
     // Normalize email
@@ -30,7 +32,9 @@ router.post('/auth/register', async (req, res) => {
 
     // Check if exists
     const q = await db.collection('users').where('email', '==', normEmail).limit(1).get();
-    if (!q.empty) return res.status(409).send('Email already registered');
+    if (!q.empty) {
+        return res.status(409).send('Email already registered');
+    }
 
     // Create user doc with password hash
     const uid = nanoid(21);
@@ -56,35 +60,103 @@ router.post('/auth/register', async (req, res) => {
 });
 
 router.post('/auth/login', async (req, res) => {
-    const parsed = LoginSchema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ errors: parsed.error.flatten() });
-    const { email, password } = parsed.data;
-    const normEmail = email.trim().toLowerCase();
+    try {
+        const parsed = LoginSchema.safeParse(req.body);
+        if (!parsed.success) {
+            return res.status(400).json({ 
+                success: false,
+                error: 'Validation error',
+                details: parsed.error.flatten() 
+            });
+        }
+        
+        const { email, password } = parsed.data;
+        const normEmail = email.trim().toLowerCase();
 
-    const q = await db.collection('users').where('email', '==', normEmail).limit(1).get();
-    if (q.empty) return res.status(401).send('Invalid credentials');
-    const doc = q.docs[0];
-    if (!doc) return res.status(401).send('Invalid credentials');
-    const user = { uid: doc.id, ...(doc.data() as any) };
-    if (user.provider !== 'password' || !user.passwordHash) return res.status(400).send('Use Google login for this account');
-    const ok = await comparePassword(password, user.passwordHash);
-    if (!ok) return res.status(401).send('Invalid credentials');
-    if (!user.emailVerified) return res.status(403).send('Email not verified');
+        const q = await db.collection('users').where('email', '==', normEmail).limit(1).get();
+        if (q.empty) {
+            return res.status(401).json({ 
+                success: false, 
+                error: 'Invalid email or password' 
+            });
+        }
+        
+        const doc = q.docs[0];
+        if (!doc) {
+            return res.status(401).json({ 
+                success: false, 
+                error: 'Invalid email or password' 
+            });
+        }
+        
+        const user = { uid: doc.id, ...(doc.data() as any) };
+        
+        if (user.provider !== 'password' || !user.passwordHash) {
+            return res.status(400).json({ 
+                success: false, 
+                error: 'Please use Google login for this account' 
+            });
+        }
+        
+        const ok = await comparePassword(password, user.passwordHash);
+        if (!ok) {
+            return res.status(401).json({ 
+                success: false, 
+                error: 'Invalid email or password' 
+            });
+        }
+        
+        if (!user.emailVerified) {
+            return res.status(403).json({ 
+                success: false, 
+                error: 'Email not verified. Please check your email for the verification link.' 
+            });
+        }
 
-    // Issue session cookie (access token) and refresh token (see section 4)
-    await issueLoginTokens(res, { uid: user.uid, email: user.email, name: user.name, picture: user.picture || null });
-    res.json({ ok: true });
+        // Issue session cookie (access token) and refresh token
+        await issueLoginTokens(res, { 
+            uid: user.uid, 
+            email: user.email, 
+            name: user.name, 
+            picture: user.picture || null 
+        });
+        
+        res.json({ 
+            success: true,
+            user: {
+                uid: user.uid,
+                email: user.email,
+                name: user.name,
+                picture: user.picture
+            }
+        });
+        
+    } catch (error) {
+        console.error('Login error:', error);
+        res.status(500).json({ 
+            success: false, 
+            error: 'An unexpected error occurred during login' 
+        });
+    }
 });
 
 router.get('/auth/verify-email', async (req, res) => {
     const token = String(req.query.token || '');
-    if (!token) return res.status(400).send('Missing token');
+    if (!token) {
+        return res.status(400).send('Missing token');
+    }
     const ref = db.collection('emailVerifications').doc(token);
     const snap = await ref.get();
-    if (!snap.exists) return res.status(400).send('Invalid token');
+    if (!snap.exists) {
+        return res.status(400).send('Invalid token');
+    }
     const data = snap.data() as any;
-    if (data.used) return res.status(400).send('Token already used');
-    if (data.expiresAt?.toDate && data.expiresAt.toDate() < new Date()) return res.status(400).send('Token expired');
+    if (data.used) {
+        return res.status(400).send('Token already used');
+    }
+    if (data.expiresAt?.toDate && data.expiresAt.toDate() < new Date()) {
+        return res.status(400).send('Token expired');
+    }
 
     await db.collection('users').doc(data.uid).set({ emailVerified: true }, { merge: true });
     await ref.set({ used: true }, { merge: true });

@@ -16,10 +16,21 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': {
+      // Handle API routes
+      '^/api': {
         target: 'http://localhost:8787',
         changeOrigin: true,
         secure: false,
+        // Ensure the /api prefix is preserved when forwarding to the backend
+        rewrite: (path) => path,
+        configure: (proxy, _options) => {
+          proxy.on('error', (err, _req, _res) => {
+            console.error('Proxy error:', err);
+          });
+          proxy.on('proxyReq', (proxyReq, req, _res) => {
+            console.log('Proxying request:', req.method, req.url, '->', proxyReq.path);
+          });
+        }
       },
     },
   },

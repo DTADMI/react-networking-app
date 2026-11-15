@@ -1,19 +1,24 @@
 import { Router } from 'express';
 import { OAuth2Client, UserRefreshClient } from 'google-auth-library';
-import { config } from '../config.js';
-import { setSessionCookie, clearSessionCookie, verifyToken } from '../middleware/auth.js';
-import { upsertUser } from '../services/users.service.js';
-import {refreshAccessToken} from "../tokens/refresh.js";
+
+import { config } from '../config';
+import { setSessionCookie, clearSessionCookie, verifyToken } from '../middleware/auth';
+import { upsertUser } from '../services/users.service';
+import {refreshAccessToken} from "../tokens/refresh";
 
 const router = Router();
 const googleClient = new OAuth2Client(config.google.clientId, config.google.clientSecret, 'postmessage');
 
 router.post('/auth/google', async (req, res) => {
     const { idToken } = req.body || {};
-    if (!idToken) return res.status(400).send('Missing idToken');
+    if (!idToken) {
+        return res.status(400).send('Missing idToken');
+    }
     const ticket = await googleClient.verifyIdToken({ idToken, audience: config.google.clientId });
     const payload = ticket.getPayload();
-    if (!payload) return res.status(401).send('Invalid Google token');
+    if (!payload) {
+        return res.status(401).send('Invalid Google token');
+    }
     const user = { uid: payload.sub || '', email: payload.email || null, name: payload.name || null, picture: payload.picture || null };
     await upsertUser(user);
     setSessionCookie(res, user);
@@ -50,7 +55,9 @@ router.post('/auth/google/code', async (req, res) => {
 router.post('/auth/google/refresh-token', async (req, res) => {
     try {
         const { refreshToken } = req.body || {};
-        if (!refreshToken) return res.status(400).send('Missing refreshToken');
+        if (!refreshToken) {
+            return res.status(400).send('Missing refreshToken');
+        }
         const user = new UserRefreshClient(config.google.clientId, config.google.clientSecret, refreshToken);
         const { credentials } = await user.refreshAccessToken();
         res.status(200).json(credentials);
@@ -64,7 +71,9 @@ router.post('/auth/google/refresh-token', async (req, res) => {
 router.get('/auth/me', (req, res) => {
     try {
         const token = req.cookies?.[config.cookieName];
-        if (!token) return res.status(401).send('Not authenticated');
+        if (!token) {
+            return res.status(401).send('Not authenticated');
+        }
         const data = verifyToken(token) as { uid: string; email: string; name: string; picture: string };
         res.json({ userId: data.uid, email: data.email, name: data.name, picture: data.picture });
     } catch {

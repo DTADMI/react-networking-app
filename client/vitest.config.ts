@@ -10,6 +10,7 @@ export default defineConfig({
     css: true,
     coverage: {
       reporter: ['text', 'html'],
+      provider: 'v8',
     },
   },
 })

@@ -3,9 +3,10 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useGoogleLogin, googleLogout } from '@react-oauth/google';
 import useTheme from './useTheme';
 import { api } from '@/lib/api';
-import networkingLogo from "/public/networking-logo.png";
 import {LinkNetLogo2} from "@/components/linknet-logo_2";
 import {ThemeToggle} from "@/components/theme-toggle";
+import { useTranslation } from 'react-i18next';
+import { useApiQuery } from '@/lib/query';
 
 interface User {
   name?: string;
@@ -21,57 +22,81 @@ export default function Navbar({ isAuthed }: NavbarProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
+  const { data: sub } = useApiQuery<{ subscribed: boolean; subscription: { plan: 'weekly'|'monthly'|'yearly'|'life'; status: string } | null }>(['subscription'], '/api/subscriptions/me', { enabled: isAuthed });
+
   useEffect(() => {
-    let mounted = true
-    if (!isAuthed) { setUser(null); return }
-    ;(async () => {
+    let mounted = true;
+    if (!isAuthed) {
+      setUser(null);
+      return;
+    }
+    (async () => {
       try {
-        const r = await api('/auth/me')
-        if (!mounted) return
-        if (r.ok) setUser(await r.json())
+        const r = await api('/auth/me');
+        if (!mounted) {
+          return;
+        }
+        if (r.ok) {
+          setUser(await r.json());
+        }
       } catch (e) {
-          console.error(e);
+        console.error(e);
       }
-    })()
-    return () => { mounted = false }
-  }, [isAuthed])
+    })();
+    return () => { mounted = false; };
+  }, [isAuthed]);
 
   // Google Auth Code flow for "Switch account" if needed
   const googleLogin = useGoogleLogin({
     flow: 'auth-code',
     onSuccess: async ({ code }) => {
       try {
-        const r = await api('/auth/google/code', { method: 'POST', body: JSON.stringify({ code }) })
-        if (!r.ok) throw new Error(await r.text())
-        navigate('/', { replace: true })
-      } catch (e) { console.error(e); alert('Sign-in failed') }
+        const r = await api('/auth/google/code', { method: 'POST', body: JSON.stringify({ code }) });
+        if (!r.ok) throw new Error(await r.text());
+        navigate('/', { replace: true });
+      } catch (e) { console.error(e); alert('Sign-in failed'); }
     },
     onError: () => alert('Google Login Failed'),
-  })
+  });
 
   const handleLogout = useCallback(async () => {
-    try { await api('/auth/logout', { method: 'POST' }) } catch { console.error('Logout failed'); }
+    try { await api('/auth/logout', { method: 'POST' }); } catch { console.error('Logout failed'); }
     try { googleLogout(); } catch { console.error('Google Logout failed'); }
-    navigate('/signin', { replace: true })
-  }, [navigate])
+    navigate('/signin', { replace: true });
+  }, [navigate]);
 
   const handleSwitchAccount = useCallback(async () => {
-    try { await api('/auth/logout', { method: 'POST' }) } catch { console.error('Logout failed'); }
-    try { googleLogout() } catch { console.error('Google Logout failed'); }
-    googleLogin()
-  }, [googleLogin])
+    try { await api('/auth/logout', { method: 'POST' }); } catch { console.error('Logout failed'); }
+    try { googleLogout(); } catch { console.error('Google Logout failed'); }
+    googleLogin();
+  }, [googleLogin]);
 
-    // Basic avatar fallback (initials)
-    const initials = user?.name?.trim()?.split(/\s+/).map(s => s[0]).join("")?.toUpperCase()?.slice(0,2) || "U";
+  // Basic avatar fallback (initials)
+  const initials = user?.name?.trim()?.split(/\s+/).map(s => s[0]).join("")?.toUpperCase()?.slice(0,2) || "U";
 
   const Links = () => (
     <ul className="flex flex-col gap-2 md:flex-row md:items-center md:gap-6">
-      <li><NavLink to="/" className={({isActive}) => `px-2 py-1 rounded ${isActive? 'text-royal-gold' : ''}`}>Home</NavLink></li>
-      <li><NavLink to="/feed" className="px-2 py-1 rounded">Feed</NavLink></li>
-      <li><NavLink to="/messages" className="px-2 py-1 rounded">Messages</NavLink></li>
-      <li><NavLink to="/settings" className="px-2 py-1 rounded">Settings</NavLink></li>
+      <li><NavLink to="/" className={({isActive}) => `px-2 py-1 rounded ${isActive? 'text-royal-gold' : ''}`}>{t('nav.home')}</NavLink></li>
+      <li><NavLink to="/feed" className="px-2 py-1 rounded">{t('nav.feed')}</NavLink></li>
+      <li><NavLink to="/messages" className="px-2 py-1 rounded">{t('nav.messages')}</NavLink></li>
+      <li><NavLink to="/settings" className="px-2 py-1 rounded">{t('nav.settings')}</NavLink></li>
     </ul>
-  )
+  );
+
+  const LanguageSwitcher = () => (
+    <label className="flex items-center gap-1 text-sm" aria-label={t('nav.language')}>
+      <span className="sr-only">{t('nav.language')}</span>
+      <select
+        value={i18n.language.startsWith('fr') ? 'fr' : 'en'}
+        onChange={(e) => { i18n.changeLanguage(e.target.value); localStorage.setItem('i18nextLng', e.target.value); }}
+        className="rounded border border-black/10 bg-transparent px-2 py-1 dark:border-white/10"
+      >
+        <option value="en">EN</option>
+        <option value="fr">FR</option>
+      </select>
+    </label>
+  );
 
   return (
     <>
@@ -86,25 +111,25 @@ export default function Navbar({ isAuthed }: NavbarProps) {
           </div>
           <nav className="hidden md:block">{isAuthed ? <Links /> : null}</nav>
           <div className="flex items-center gap-2">
-            {/*<button onClick={toggleTheme} className="rounded border border-black/10 px-3 py-1 text-sm dark:border-white/10 dark:bg-base-black" title="Toggle theme">
-              {theme === 'dark' ? 'Light' : 'Dark'}
-            </button>*/}
-            {/*<div className="flex items-center justify-between pt-2 border-border">*/}
-              {/*<span className="text-sm text-muted-foreground">Theme</span>*/}
-              <ThemeToggle />
-            {/*</div>*/}
+            <LanguageSwitcher />
+            <ThemeToggle />
             {isAuthed ? (
               <details className="relative">
                 <summary className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full border border-black/10 bg-white text-sm font-semibold dark:border-white/10 dark:bg-base-black">{initials}</summary>
                 <div className="absolute right-0 mt-2 w-52 overflow-hidden rounded-md border border-black/10 bg-base-white shadow-card dark:border-white/10 dark:bg-base-black">
                   <div className="border-b border-black/5 px-3 py-2 text-sm text-black/70 dark:border-white/10 dark:text-white/70">{user?.name || user?.email || 'User'}</div>
-                  <button onClick={() => navigate('/profile')} className="block w-full px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/10">Profile</button>
-                  <button onClick={handleSwitchAccount} className="block w-full px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/10">Switch account</button>
-                  <button onClick={handleLogout} className="block w-full px-3 py-2 text-left text-sm text-royal-auburn hover:bg-black/5 dark:hover:bg-white/10">Sign out</button>
+                  {!sub?.subscribed ? (
+                    <button onClick={() => navigate('/subscribe')} className="block w-full px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/10">Subscribe</button>
+                  ) : (
+                    <button onClick={() => navigate('/subscribe')} className="block w-full px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg:white/10">Manage subscription</button>
+                  )}
+                  <button onClick={() => navigate('/profile')} className="block w-full px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/10">{t('nav.profile')}</button>
+                  <button onClick={handleSwitchAccount} className="block w-full px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/10">{t('nav.switch')}</button>
+                  <button onClick={handleLogout} className="block w-full px-3 py-2 text-left text-sm text-royal-auburn hover:bg-black/5 dark:hover:bg-white/10">{t('nav.signout')}</button>
                 </div>
               </details>
             ) : (
-              <button onClick={() => navigate('/signin')} className="rounded bg-gradient-to-r from-royal-auburn to-royal-purple hover:from-royal-auburn-dark hover:to-royal-purple-dark text-base-white shadow-lg shadow-royal-purple/30 px-4 py-2 hover:bg-royal-blue">Sign in</button>
+              <button onClick={() => navigate('/signin')} className="rounded bg-gradient-to-r from-royal-auburn to-royal-purple hover:from-royal-auburn-dark hover:to-royal-purple-dark text-base-white shadow-lg shadow-royal-purple/30 px-4 py-2 hover:bg-royal-blue">{t('nav.signin')}</button>
             )}
           </div>
         </div>
@@ -113,11 +138,10 @@ export default function Navbar({ isAuthed }: NavbarProps) {
       {/* Left drawer for small screens */}
       <div className={`fixed inset-y-0 left-0 z-50 w-72 transform bg-base-white p-4 shadow-card transition-transform dark:bg-base-black md:hidden ${drawerOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="mb-4 flex items-center justify-between">
-          <NavLink to="/" onClick={() => setDrawerOpen(false)} className="text-lg font-semibold text-royal-blue dark:text-royal-gold">RoyalNet</NavLink>
+          <NavLink to="/" onClick={() => setDrawerOpen(false)} className="text-lg font-semibold text-royal-blue dark:text-royal-gold">{t('app.name')}</NavLink>
           <button onClick={() => setDrawerOpen(false)} className="rounded px-2 py-1">✕</button>
         </div>
         <div className="mb-4 flex items-center gap-2">
-          {/*<button onClick={toggleTheme} className="rounded border border-black/10 bg-white px-3 py-1 text-sm dark:border-white/10 dark:bg-base-black">{theme === 'dark' ? 'Light' : 'Dark'} mode</button>*/}
           <div className="flex items-center justify-between pt-2 border-t border-border">
             <span className="text-sm text-muted-foreground">Theme</span>
             <ThemeToggle />
@@ -125,19 +149,24 @@ export default function Navbar({ isAuthed }: NavbarProps) {
         </div>
         {isAuthed ? (
           <div className="flex flex-col gap-2">
-            <NavLink to="/" onClick={() => setDrawerOpen(false)} className="rounded px-3 py-2 hover:bg-black/5 dark:hover:bg-white/10">Home</NavLink>
-            <NavLink to="/feed" onClick={() => setDrawerOpen(false)} className="rounded px-3 py-2 hover:bg-black/5 dark:hover:bg-white/10">Feed</NavLink>
-            <NavLink to="/messages" onClick={() => setDrawerOpen(false)} className="rounded px-3 py-2 hover:bg-black/5 dark:hover:bg-white/10">Messages</NavLink>
-            <NavLink to="/settings" onClick={() => setDrawerOpen(false)} className="rounded px-3 py-2 hover:bg-black/5 dark:hover:bg-white/10">Settings</NavLink>
+            <NavLink to="/" onClick={() => setDrawerOpen(false)} className="rounded px-3 py-2 hover:bg-black/5 dark:hover:bg-white/10">{t('nav.home')}</NavLink>
+            <NavLink to="/feed" onClick={() => setDrawerOpen(false)} className="rounded px-3 py-2 hover:bg-black/5 dark:hover:bg-white/10">{t('nav.feed')}</NavLink>
+            <NavLink to="/messages" onClick={() => setDrawerOpen(false)} className="rounded px-3 py-2 hover:bg-black/5 dark:hover:bg-white/10">{t('nav.messages')}</NavLink>
+            <NavLink to="/settings" onClick={() => setDrawerOpen(false)} className="rounded px-3 py-2 hover:bg-black/5 dark:hover:bg-white/10">{t('nav.settings')}</NavLink>
+            {!sub?.subscribed ? (
+              <button onClick={() => { setDrawerOpen(false); navigate('/subscribe'); }} className="rounded px-3 py-2 text-left hover:bg-black/5 dark:hover:bg-white/10">Subscribe</button>
+            ) : (
+              <button onClick={() => { setDrawerOpen(false); navigate('/subscribe'); }} className="rounded px-3 py-2 text-left hover:bg-black/5 dark:hover:bg-white/10">Manage subscription</button>
+            )}
             <hr className="my-2 border-black/10 dark:border-white/10" />
-            <button onClick={() => { setDrawerOpen(false); navigate('/profile') }} className="rounded px-3 py-2 text-left hover:bg-black/5 dark:hover:bg-white/10">Profile</button>
-            <button onClick={() => { setDrawerOpen(false); handleSwitchAccount() }} className="rounded px-3 py-2 text-left hover:bg-black/5 dark:hover:bg-white/10">Switch account</button>
-            <button onClick={() => { setDrawerOpen(false); handleLogout() }} className="rounded px-3 py-2 text-left text-royal-auburn hover:bg-black/5 dark:hover:bg-white/10">Sign out</button>
+            <button onClick={() => { setDrawerOpen(false); navigate('/profile') }} className="rounded px-3 py-2 text-left hover:bg-black/5 dark:hover:bg-white/10">{t('nav.profile')}</button>
+            <button onClick={() => { setDrawerOpen(false); handleSwitchAccount() }} className="rounded px-3 py-2 text-left hover:bg-black/5 dark:hover:bg-white/10">{t('nav.switch')}</button>
+            <button onClick={() => { setDrawerOpen(false); handleLogout() }} className="rounded px-3 py-2 text-left text-royal-auburn hover:bg-black/5 dark:hover:bg-white/10">{t('nav.signout')}</button>
           </div>
         ) : (
           <div className="flex flex-col gap-2">
-            <p className="px-1 text-sm text-black/60 dark:text-white/70">Welcome to RoyalNet</p>
-            <button onClick={() => { setDrawerOpen(false); navigate('/signin') }} className="rounded bg-royal-purple px-3 py-2 text-base-white">Sign in</button>
+            <p className="px-1 text-sm text-black/60 dark:text-white/70">{t('home.title')}</p>
+            <button onClick={() => { setDrawerOpen(false); navigate('/signin') }} className="rounded bg-royal-purple px-3 py-2 text-base-white">{t('nav.signin')}</button>
           </div>
         )}
       </div>
@@ -157,5 +186,5 @@ export default function Navbar({ isAuthed }: NavbarProps) {
         />
       )}
     </>
-  )
+  );
 }
